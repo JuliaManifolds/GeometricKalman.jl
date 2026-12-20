@@ -1,4 +1,5 @@
-using Test
+using Test, Random
+Random.seed!(42)
 using GeometricKalman
 
 using Manifolds, LieGroups
@@ -6,9 +7,10 @@ using Manifolds, LieGroups
 include("test_processes.jl")
 
 include("basic_filtering.jl")
+include("jacobians.jl")
 
 include("llpf_comparison.jl")
 include("parameter_fitting.jl")
 
-# this example doesn't consistently work yet
-# include("test_rotating_earth.jl")
+Random.seed!(42)
+include("test_rotating_earth.jl")

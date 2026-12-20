@@ -68,3 +68,34 @@ using GeometricKalman: default_discretization, car_f, car_h, gen_car_data
         end
     end
 end
+
+@testset "Unscented filter agrees with the linear Kalman filter" begin
+    M = Euclidean(2)
+    A = [1.0 0.3; 0.0 0.9]
+    H = [0.2 1.0]
+    f(p, q, w, t) = A * p + w
+    h(p, q, w, t) = H * p + w
+    x = [0.4, -0.3]
+    P = [1.3 0.5; 0.5 0.8]
+    Q = [0.2 0.03; 0.03 0.1]
+    R = [0.1;;]
+    kf = discrete_kalman_filter_manifold(
+        M, Euclidean(1), x, f, h, P, Q, R;
+        propagator = UnscentedPropagator(M; sigma_points = WanMerweSigmaPoints(; α = 0.6)),
+        updater = UnscentedUpdater(; sigma_points = WanMerweSigmaPoints(; α = 1.0)),
+    )
+    for y in ([0.2], [-0.5], [0.6])
+        # Include a correction before the first prediction.
+        K = P * H' / (H * P * H' + R)
+        x = x + K * (y - H * x)
+        P = (I - K * H) * P
+        GeometricKalman.update!(kf, nothing, y)
+        @test kf.p_n ≈ x
+        @test kf.P_n ≈ P
+        x = A * x
+        P = A * P * A' + Q
+        predict!(kf, nothing)
+        @test kf.p_n ≈ x
+        @test kf.P_n ≈ P
+    end
+end

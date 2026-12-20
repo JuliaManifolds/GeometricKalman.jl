@@ -62,6 +62,14 @@ struct KalmanParameterFittingObjective{
 end
 
 """
+    make_kalman_parameter_fitting_objective(M, M_obs, M_obj, M_fit, f_tilde, h,
+        filter_kwargs, kf_parametrization, obj_extractor, ref_obj_vals,
+        ref_controls, ref_measurements; jacobian_basis_arg = DefaultOrthonormalBasis())
+
+Fit a filter to a trajectory with one squared-distance residual per reference sample.
+The first sample corresponds to the initial state. Control `i` advances the state to
+sample `i + 1`, where measurement `i + 1` is assimilated, as in `gen_data`.
+Use `Manopt.ManifoldNonlinearLeastSquaresObjective(pfo)` to pass the result to Manopt.
 """
 function make_kalman_parameter_fitting_objective(
         M::AbstractManifold, # where state evolves
@@ -99,40 +107,34 @@ end
 
 function objective(pfo::KalmanParameterFittingObjective, p_opt)
     resid = residuals(pfo, p_opt)
-    return (norm(resid)^2) / 2
+    return sum(abs2, resid) / 2
+end
+
+function _local_residuals(pfo, p_opt)
+    M = pfo.M_fit
+    return function (c)
+        X = get_vector(M, p_opt, c, pfo.jacobian_basis_arg)
+        return residuals(pfo, retract(M, p_opt, X, _filter_retraction(M)))
+    end
 end
 
 function jacobian(pfo::KalmanParameterFittingObjective, p_opt)
-    fdm = central_fdm(5, 1)
-    jac = FiniteDifferences.jacobian(
-        fdm,
-        pc -> residuals(
-            pfo,
-            exp(pfo.M_fit, p_opt, get_vector(pfo.M_fit, p_opt, pc, pfo.jacobian_basis_arg)),
-        ),
-        pfo.zero_M_fit_coordinates,
+    return ForwardDiff.jacobian(
+        _local_residuals(pfo, p_opt), pfo.zero_M_fit_coordinates,
     )
-    return jac[1]
 end
 
 function jacobian!(pfo::KalmanParameterFittingObjective, jac, p_opt)
-    fdm = central_fdm(5, 1)
-    jac .= FiniteDifferences.jacobian(
-        fdm,
-        pc -> residuals(
-            pfo,
-            exp(pfo.M_fit, p_opt, get_vector(pfo.M_fit, p_opt, pc, pfo.jacobian_basis_arg)),
-        ),
-        pfo.zero_M_fit_coordinates,
-    )[1]
-    return jac
+    return ForwardDiff.jacobian!(
+        jac, _local_residuals(pfo, p_opt), pfo.zero_M_fit_coordinates,
+    )
 end
 
 function residuals(pfo::KalmanParameterFittingObjective, p_opt)
     res =
         Vector{Base.promote_op(+, number_eltype(p_opt), number_eltype(pfo.ref_obj_vals[1]))}(
         undef,
-        length(pfo.ref_controls),
+        length(pfo.ref_obj_vals),
     )
     residuals!(pfo, res, p_opt)
     return res
@@ -144,7 +146,7 @@ function distance_squared(M::Euclidean, p, q)
     # Inspired by euclidean distance calculation in Distances.jl
     # Much faster for large p, q than a naive implementation
     @boundscheck if axes(p) != axes(q)
-        throw(DimensionMismatch("At last one of $p and $q does not belong to $M"))
+        throw(DimensionMismatch("At least one of $p and $q does not belong to $M"))
     end
     s = zero(eltype(p))
     @inbounds begin
@@ -166,8 +168,8 @@ function residuals!(pfo::KalmanParameterFittingObjective, res, p_opt)
         pfo.f_tilde,
         pfo.h,
         P0,
-        copy(Q),
-        copy(R);
+        eltype(res).(Q),
+        eltype(res).(R);
         pfo.filter_kwargs...,
     )
 
@@ -175,8 +177,26 @@ function residuals!(pfo::KalmanParameterFittingObjective, res, p_opt)
         obj_kf = pfo.obj_extractor(kf)
         obj_ref = pfo.ref_obj_vals[i]
         res[i] = distance_squared(pfo.M_obj, obj_ref, obj_kf)
-        predict!(kf, pfo.ref_controls[i])
-        update!(kf, pfo.ref_controls[i], pfo.ref_measurements[i])
+        if i < lastindex(pfo.ref_obj_vals)
+            predict!(kf, pfo.ref_controls[i])
+            update!(kf, pfo.ref_controls[i], pfo.ref_measurements[i + 1])
+        end
     end
     return res
+end
+
+"""
+    Manopt.ManifoldNonlinearLeastSquaresObjective(pfo::KalmanParameterFittingObjective)
+
+Wrap a fitting objective for Manopt's Levenberg–Marquardt solver. The rows of
+the Jacobian are gradient coordinates in the basis used to perturb the parameters.
+"""
+function Manopt.ManifoldNonlinearLeastSquaresObjective(pfo::KalmanParameterFittingObjective)
+    return Manopt.ManifoldNonlinearLeastSquaresObjective(
+        (M, r, p) -> residuals!(pfo, r, p),
+        (M, J, p) -> jacobian!(pfo, J, p),
+        length(pfo.ref_obj_vals);
+        evaluation = InplaceEvaluation(),
+        jacobian_type = CoefficientVectorialType(pfo.jacobian_basis_arg),
+    )
 end

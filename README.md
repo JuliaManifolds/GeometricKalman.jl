@@ -36,7 +36,7 @@ times, samples, controls, measurements = gen_car_sphere_data(;
     N = 200,
     noise_f_distr = MvNormal(
         [0.0, 0.0, 0.0, 0.0],
-        1e4 * diagm([1e-3, 1e-3, 1e-2, 1e-2]),
+        1.0e4 * diagm([1.0e-3, 1.0e-3, 1.0e-2, 1.0e-2]),
     ),
     noise_h_distr = MvNormal([0.0, 0.0], diagm([0.01, 0.01])),
     retraction = retraction,
@@ -75,7 +75,7 @@ filter_params = [
         ),
     ),
     ( # unscented Kalman filter
-        "UKF", 
+        "UKF",
         (;
             propagator = UnscentedPropagator(
                 M;

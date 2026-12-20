@@ -2,14 +2,11 @@ car_control(t::Real) = sin(t / 2)
 
 function car_f(p, q, noise, t::Real; vt = 0.2)
     # based on "The invariant extended Kalman filter as a stable observer", Section 4.1 and 4.2
-    dir, pos = p.x
     # noise entries: differential odometry noise, lateral odometry noise, transversal odometry noise
-    # X_dir = hat(SpecialOrthogonal(2), Identity(SpecialOrthogonal(2)), [q * vt + noise[1]])
     angle = q * vt + noise[1]
-    # aa = hat(SpecialOrthogonal(2), Identity(SpecialOrthogonal(2)), [q * vt + noise[1]])
     X_dir = [0.0 -angle; angle 0.0]
-    # println(X_dir, " ", aa, " ", angle)
-    X_pos = dir * [vt + noise[2], noise[3]]
+    # SE(2) tangents are body velocities. The group exponential applies the rotation.
+    X_pos = [vt + noise[2], noise[3]]
     return ArrayPartition(X_dir, X_pos)
 end
 

@@ -17,7 +17,7 @@ IJulia = "1"
 Manifolds = "0.11"
 ManifoldsBase = "2"
 Plots = "1"
-RecursiveArrayTools = "3"
+RecursiveArrayTools = "4"
 SpecialFunctions = "2"
 StaticArrays = "1"
 
