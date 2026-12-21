@@ -129,7 +129,7 @@ z_n & \quad& \text{actual measurement}\\
 y_n &= \log_{h(p_{n|n-1}, q_n)}(z_n) \quad & \text{measurement residual} \\
 H_n &= D_p h(p_{n|n-1}, q_n) \quad& \text{Jacobian of } h \text{ wrt. } p \text{ at } p_{n|n-1} \\
 H_n &  & \text{a linear operator from }T_{p_{n|n-1}}\mathcal{M} \text{ to } T_{h(p_{n|n-1}, q_n)} \mathcal{N} \\
-R_n & \quad & \text{covariance matrix of the observation noise}
+R_n & \quad & \text{covariance matrix of the observation noise}\\
 S_n &= H_n P_{n|n-1} H_n^{T} + R_n \quad& \text{innovation covariance}\\
 S_n &  & \text{a linear operator on }T_{h(p_{n|n-1}, q_n)}\mathcal{N} \\
 K_n &= P_{n|n-1} H_n^T S_n^{-1} \quad& \text{Kalman gain}\\
