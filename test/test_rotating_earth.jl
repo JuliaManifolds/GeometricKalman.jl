@@ -1,5 +1,5 @@
 using GeometricKalman, Test, LinearAlgebra, Distributions
-using Manifolds
+using Manifolds, LieGroups
 using Rotations
 using RecursiveArrayTools
 using LinearAlgebra
@@ -40,7 +40,7 @@ end
     M_obs_dim = manifold_dimension(M_obs)
 
     # (position and orientation) × (joint orientation) × (velocity) × (angular velocity) × (acceleration) × (gyroscope bias A) × (gyroscope bias B) × (accelerometer bias A) × (accelerometer bias B)
-    pos_orient_0 = ArrayPartition([0.0, 0.0, 0.0], [1.0 0.0 0.0; 0.0 1.0 0.0; 0.0 0.0 1.0])
+    pos_orient_0 = identity_element(SpecialEuclideanGroup(3), ArrayPartition)
     joint_0 = [1.0, 0.0, 0.0]
     vel_0 = [0.0, 0.0, 0.0]
     ang_vel_0 = [0.0, 0.0, 0.0]
@@ -59,13 +59,13 @@ end
 
     P0 = zeros(M_dim, M_dim)
     view(P0, diagind(P0)) .= 1.0e-5
-    view(P0, 1:3, 1:3) .= diagm([0.1, 0.1, 0.1])
+    view(P0, 4:6, 4:6) .= diagm([0.1, 0.1, 0.1])
 
     Q = zeros(RotEarthProcessNoiseDimensionality, RotEarthProcessNoiseDimensionality)
     view(Q, diagind(Q)) .= 0.1
 
     R = diagm(fill(0.001, M_obs_dim))
-    view(R, 13:15, 13:15) .= 2.0 # position
+    view(R, 13:15, 13:15) .= 2.0 * I(3) # position
     dt = 0.01
     N = 100
     em = EarthModel()
@@ -143,7 +143,7 @@ end
     M_obs_dim = manifold_dimension(M_obs)
 
     # (position and orientation) × (joint orientation) × (velocity) × (angular velocity) × (acceleration) × (gyroscope bias A) × (gyroscope bias B) × (accelerometer bias A) × (accelerometer bias B)
-    pos_orient_0 = ArrayPartition([0.0, 0.0, 0.0], [1.0 0.0 0.0; 0.0 1.0 0.0; 0.0 0.0 1.0])
+    pos_orient_0 = identity_element(SpecialEuclideanGroup(3), ArrayPartition)
     joint_0 = [1.0, 0.0, 0.0]
     vel_0 = [0.0, 0.0, 0.0]
     ang_vel_0 = [0.0, 0.0, 0.0]
@@ -162,13 +162,13 @@ end
 
     P0 = zeros(M_dim, M_dim)
     view(P0, diagind(P0)) .= 1.0e-5
-    view(P0, 1:3, 1:3) .= diagm([0.1, 0.1, 0.1])
+    view(P0, 4:6, 4:6) .= diagm([0.1, 0.1, 0.1])
 
     Q = zeros(RotEarthProcessNoiseDimensionality, RotEarthProcessNoiseDimensionality)
     view(Q, diagind(Q)) .= 0.1
 
     R = diagm(fill(0.001, M_obs_dim))
-    view(R, 13:15, 13:15) .= 2.0 # position
+    view(R, 13:15, 13:15) .= 2.0 * I(3) # position
     dt = 0.01
     N = 50
     em = EarthModel()

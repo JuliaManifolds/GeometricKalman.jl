@@ -25,7 +25,6 @@ function (ecm::EarthControlMovement)(t::Real)
         ecm.X_pos_amplitude *
         [cos(ecm.X_pos_angular_frequency * t), sin(ecm.X_pos_angular_frequency * t), 0.0]
 
-    println(X_acc)
     X_b_gyro = [ecm.X_b_gyro_amplitude * sin(ecm.X_b_gyro_angular_frequency * t), 0.0, 0.0]
     X_b_acc = [0.0, ecm.X_b_acc_amplitude * cos(ecm.X_b_acc_angular_frequency * t), 0.0]
     return vcat(X_joint, X_pos, X_vel, X_acc, X_ω, X_b_gyro, X_b_acc)
@@ -42,7 +41,7 @@ const RotEarthProcessNoiseDimensionality = 6
 # state: SE(3) × S(2) × T(3) × T(3) × T(3) × T(3) × T(3) × T(3)
 # (position and orientation) × (joint orientation) × (velocity) × (angular velocity) × (acceleration) × (gyroscope bias A) × (gyroscope bias B) × (accelerometer bias A) × (accelerometer bias B)
 const RotEarthManifold = ProductManifold(
-    SpecialEuclidean(3),
+    SpecialEuclideanGroup(3),
     Sphere(2),
     Euclidean(3),
     Euclidean(3),
@@ -55,7 +54,7 @@ const RotEarthManifold = ProductManifold(
 
 function show_state(::typeof(RotEarthManifold), p)
     # unpack state
-    pos, R = p.x[1].x
+    R, pos = p.x[1].x
     joint = p.x[2]
     vel = p.x[3]
     ω = p.x[4]
@@ -83,7 +82,7 @@ end
 const RotEarthObsManifold =
     ProductManifold(Euclidean(3), Euclidean(3), Euclidean(3), Euclidean(3), Euclidean(3))
 
-struct EarthModel{TMSO3 <: SpecialOrthogonal, Te_SO3, TΩx, Tg <: AbstractVector}
+struct EarthModel{TMSO3 <: SpecialOrthogonalGroup, Te_SO3, TΩx, Tg <: AbstractVector}
     SO3::TMSO3
     e_SO3::Te_SO3
     Ωx::TΩx
@@ -132,20 +131,20 @@ function joint_position_to_angles(p)
 end
 
 function EarthModel()
-    SO3 = SpecialOrthogonal(3)
+    SO3 = SpecialOrthogonalGroup(3)
     e_SO3 = identity_element(SO3)
 
     latitude = 50.0
     Ω = 7.292e-5 * [cosd(latitude), 0, -sind(latitude)]
-    Ωx = hat(SO3, e_SO3, Ω)
+    Ωx = hat(LieAlgebra(SO3), Ω)
     g = [0, 0, -9.81]
 
-    return EarthModel(SpecialOrthogonal(3), e_SO3, Ωx, g)
+    return EarthModel(SO3, e_SO3, Ωx, g)
 end
 
 function (em::EarthModel)(p, q, noise, t::Real)
     # unpack state
-    pos, R = p.x[1].x
+    R, pos = p.x[1].x
     joint = p.x[2]
     vel = p.x[3]
     ω = p.x[4]
@@ -157,8 +156,10 @@ function (em::EarthModel)(p, q, noise, t::Real)
 
     # compute tangents
 
-    X_pos = vel + noise[1:3] + q[4:6]
-    X_R = -em.Ωx * R + R * hat(em.SO3, em.e_SO3, ω + noise[4:6])
+    # Express both velocities in the body frame for the SE(3) exponential.
+    X_pos = R' * (vel + noise[1:3] + q[4:6])
+    ω_body = ω + noise[4:6]
+    X_R = hat!(LieAlgebra(em.SO3), similar(R, eltype(ω_body)), ω_body) - R' * em.Ωx * R
     X_joint = get_vector(Sphere(2), joint, q[1:2])
     X_vel = R * acc + em.g - 2 * em.Ωx * vel - em.Ωx^2 * pos + q[7:9]
     X_acc = q[10:12]
@@ -167,7 +168,7 @@ function (em::EarthModel)(p, q, noise, t::Real)
     X_b_acc = q[19:21]
 
     total_X = ArrayPartition(
-        ArrayPartition(X_pos, X_R),
+        ArrayPartition(X_R, X_pos),
         X_joint,
         X_vel,
         X_ω,
@@ -184,7 +185,7 @@ function earth_h(p, q, noise, t::Real)
     # IMU A is attached to the main body; IMU B is on the joint
 
     # unpack state
-    pos, R = p.x[1].x
+    R, pos = p.x[1].x
     joint = p.x[2]
     vel = p.x[3]
     ω = p.x[4]
@@ -221,25 +222,23 @@ function gen_rotating_earth_data(;
         dt::Real = 0.01,
         M::AbstractManifold = RotEarthManifold,
         p0 = ArrayPartition(
-            identity_element(SpecialEuclidean(3)),
-            [0.1, 0.0, 0.0],
-            [0.1, 0.0, 0.0],
-            [0.0, 0.0, 0.0],
-            [0.0, 0.0, 0.0],
+            identity_element(SpecialEuclideanGroup(3), ArrayPartition),
             [1.0, 0.0, 0.0],
+            ntuple(_ -> zeros(3), 7)...,
         ),
-        noise_f_distr = MvNormal([0.0, 0.0, 0.0], diagm([0.001, 1.0e-10, 1.0])),
-        noise_h_distr = MvNormal([0.0, 0.0], diagm([0.001, 0.001])),
+        noise_f_distr = MvNormal(zeros(RotEarthProcessNoiseDimensionality), 0.001I),
+        noise_h_distr = MvNormal(zeros(manifold_dimension(RotEarthObsManifold)), 0.001I),
     )
     return gen_data(
         M,
         p0,
-        earth_f,
+        EarthModel(),
         earth_h,
-        earth_control,
+        earth_control_zero,
         noise_f_distr,
         noise_h_distr;
         N = N,
         dt = dt,
+        retraction = RotEarthRetraction,
     )
 end

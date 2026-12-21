@@ -129,7 +129,7 @@ z_n & \quad& \text{actual measurement}\\
 y_n &= \log_{h(p_{n|n-1}, q_n)}(z_n) \quad & \text{measurement residual} \\
 H_n &= D_p h(p_{n|n-1}, q_n) \quad& \text{Jacobian of } h \text{ wrt. } p \text{ at } p_{n|n-1} \\
 H_n &  & \text{a linear operator from }T_{p_{n|n-1}}\mathcal{M} \text{ to } T_{h(p_{n|n-1}, q_n)} \mathcal{N} \\
-R_n & \quad & \text{covariance matrix of the observation noise}
+R_n & \quad & \text{covariance matrix of the observation noise}\\
 S_n &= H_n P_{n|n-1} H_n^{T} + R_n \quad& \text{innovation covariance}\\
 S_n &  & \text{a linear operator on }T_{h(p_{n|n-1}, q_n)}\mathcal{N} \\
 K_n &= P_{n|n-1} H_n^T S_n^{-1} \quad& \text{Kalman gain}\\
@@ -240,12 +240,12 @@ function discrete_kalman_filter_manifold(
         R;
         B_M::AbstractBasis = DefaultOrthonormalBasis(),
         B_M_obs::AbstractBasis = DefaultOrthonormalBasis(),
-        vt::AbstractVectorTransportMethod = default_vector_transport_method(M),
+        vt::AbstractVectorTransportMethod = _filter_transport(M),
         t0::Real = 0.0,
         dt::Real = 0.01,
-        obs_inv_retr::AbstractInverseRetractionMethod = default_inverse_retraction_method(M_obs),
-        state_retr::AbstractRetractionMethod = default_retraction_method(M),
-        state_inv_retr::AbstractInverseRetractionMethod = default_inverse_retraction_method(M),
+        obs_inv_retr::AbstractInverseRetractionMethod = _filter_inverse_retraction(M_obs),
+        state_retr::AbstractRetractionMethod = _filter_retraction(M),
+        state_inv_retr::AbstractInverseRetractionMethod = _filter_inverse_retraction(M),
         propagator::AbstractKFPropagator = EKFPropagator(
             M,
             f_tilde;
@@ -277,7 +277,7 @@ function discrete_kalman_filter_manifold(
         measurement_covariance_adapter::AbstractMeasurementCovarianceAdapter = ConstantMeasurementCovarianceAdapter(),
         process_covariance_adapter::AbstractProcessCovarianceAdapter = ConstantProcessCovarianceAdapter(),
         control_prototype = nothing,
-        process_noise_dimensionality::Int = size(P0, 1),
+        process_noise_dimensionality::Int = size(Q, 1),
     )
     zero_noise = zeros(process_noise_dimensionality)
     zero_noise_obs = zeros(size(R, 1))
@@ -330,8 +330,8 @@ function EKFPropagator(
         M::AbstractManifold,
         f;
         B_M::AbstractBasis{ℝ} = DefaultOrthonormalBasis(),
-        retraction::AbstractRetractionMethod = default_retraction_method(M),
-        inverse_retraction::AbstractInverseRetractionMethod = default_inverse_retraction_method(
+        retraction::AbstractRetractionMethod = _filter_retraction(M),
+        inverse_retraction::AbstractInverseRetractionMethod = _filter_inverse_retraction(
             M,
         ),
     )
@@ -423,12 +423,11 @@ function get_sigma_points!(
     sigma_points[1] = p_n
     L = manifold_dimension(M)
     λ = sp.α^2 * (L + sp.κ) - L
-    #sqrm = sqrt((L + λ) * P_n)
     regularization_parameter = 10 * eps(eltype(P_n))
     sqrm = cholesky(Symmetric((L + λ) * P_n) + regularization_parameter * I).L
     X = zero_vector(M, p_n)
     for i in 1:L
-        Xc = view(sqrm, i, :)
+        Xc = view(sqrm, :, i)
         get_vector!(M, X, p_n, Xc, B)
         sigma_points[2 * i] = retract(M, p_n, X, retraction_method)
         sigma_points[2 * i + 1] = retract_fused(M, p_n, X, -1, retraction_method)
@@ -457,7 +456,7 @@ end
 function UnscentedPropagator(
         M::AbstractManifold;
         sigma_points::UnscentedSigmaPoints = WanMerweSigmaPoints(),
-        inverse_retraction_method::AbstractInverseRetractionMethod = default_inverse_retraction_method(
+        inverse_retraction_method::AbstractInverseRetractionMethod = _filter_inverse_retraction(
             M,
         ),
         mean_approximation_method::AbstractApproximationMethod = default_approximation_method(
@@ -496,11 +495,10 @@ function instantiate_propagator(M::AbstractManifold, propagator::UnscentedPropag
     num_sigma_points = 2 * N + 1
     sigma_point_cache = [allocate(M, p0) for _ in 1:num_sigma_points]
     Xcsr = Matrix{float(number_eltype(p0))}(undef, N, num_sigma_points)
-    fill!(Xcsr, NaN)
     mean_weights = Vector{Float64}(undef, num_sigma_points)
     cov_weights = Vector{Float64}(undef, num_sigma_points)
     fill_weights!(mean_weights, cov_weights, propagator.sp, M)
-    X = zero_vector(M, sigma_point_cache[1])
+    X = zero_vector(M, p0)
     return UnscentedPropagatorCache(
         propagator,
         Xcsr,
@@ -523,7 +521,7 @@ function fill_Xcsr!(
     p_n = mean(
         kalman.M,
         fx,
-        mean_weights,
+        Weights(mean_weights, 1.0),
         propagator.propagator.mean_approximation_method;
         retraction = kalman.state_retr,
         inverse_retraction = kalman.state_inv_retr,
@@ -604,8 +602,8 @@ function EKFUpdater(
         h;
         B_M::AbstractBasis{ℝ} = DefaultOrthonormalBasis(),
         B_M_obs::AbstractBasis{ℝ} = DefaultOrthonormalBasis(),
-        retraction_M::AbstractRetractionMethod = default_retraction_method(M),
-        inverse_retraction_M_obs::AbstractInverseRetractionMethod = default_inverse_retraction_method(
+        retraction_M::AbstractRetractionMethod = _filter_retraction(M),
+        inverse_retraction_M_obs::AbstractInverseRetractionMethod = _filter_inverse_retraction(
             M_obs,
         ),
     )
@@ -622,25 +620,23 @@ function EKFUpdater(
 end
 
 function move_covariance!(kalman::KalmanState, p_n_new, P_n)
-    P_n_e = eigen(Symmetric(P_n))
-    Manopt.eigenvector_transport!(
-        kalman.M,
-        P_n_e,
-        kalman.p_n,
-        p_n_new,
-        kalman.B_state,
-        kalman.vt,
-    )
-    kalman.P_n .= P_n_e.vectors * Diagonal(P_n_e.values) * P_n_e.vectors'
+    M, p, B = kalman.M, kalman.p_n, kalman.B_state
+    if kalman.vt isa InvariantTransport || (M isa Euclidean && kalman.vt isa ParallelTransport)
+        kalman.P_n = P_n
+        return nothing
+    end
+    # Transport basis vectors instead of eigenvectors. T * P * T' remains
+    # differentiable even for repeated eigenvalues.
+    T = Matrix{eltype(P_n)}(I, size(P_n))
+    X = zero_vector(M, p)
+    Y = zero_vector(M, p_n_new)
+    for col in eachcol(T)
+        get_vector!(M, X, p, col, B)
+        vector_transport_to!(M, Y, p, X, p_n_new, kalman.vt)
+        get_coordinates!(M, col, p_n_new, Y, B)
+    end
+    kalman.P_n = T * P_n * T'
     return nothing
-end
-function move_covariance!(
-        kalman::KalmanState,
-        p_n_new,
-        P_n::AbstractMatrix{<:ForwardDiff.Dual},
-    )
-    # don't calculate Jacobian of this correction for now
-    # TODO: find a way to handle it
 end
 
 function update_from_kalman_gain!(
@@ -713,14 +709,14 @@ end
 
 Update step of the unscented Kalman filter.
 """
-struct UnscentedUpdater{TSP <: UnscentedSigmaPoints, TIM <: AbstractInverseRetractionMethod} <:
+struct UnscentedUpdater{TSP <: UnscentedSigmaPoints, TIM <: Union{Nothing, AbstractInverseRetractionMethod}} <:
     AbstractKFUpdater
     sp::TSP
     inverse_retraction_method::TIM
 end
 function UnscentedUpdater(;
         sigma_points::UnscentedSigmaPoints = WanMerweSigmaPoints(),
-        inverse_retraction_method::AbstractInverseRetractionMethod = LogarithmicInverseRetraction(),
+        inverse_retraction_method::Union{Nothing, AbstractInverseRetractionMethod} = nothing,
     )
     return UnscentedUpdater{typeof(sigma_points), typeof(inverse_retraction_method)}(
         sigma_points,
@@ -733,11 +729,16 @@ struct UnscentedUpdaterCache{
         TMX <: AbstractMatrix,
         TPxy <: AbstractMatrix,
         TXObs,
+        TSP,
+        TW,
     } <: AbstractKFUpdater
     updater::TUpd
     Hcsr::TMX
     Pxy::TPxy
     X_obs::TXObs
+    sigma_point_cache::TSP
+    mean_weights::TW
+    cov_weights::TW
 end
 
 function instantiate_updater(
@@ -756,7 +757,13 @@ function instantiate_updater(
     X_obs = zero_vector(M_obs, h(p0, control_prototype, zero_noise_obs, t0))
     Hcsr = Matrix{float(eltype(X_obs))}(undef, manifold_dimension(M_obs), num_sigma_points)
     Pxy = similar(Hcsr, N, N_obs)
-    return UnscentedUpdaterCache(updater, Hcsr, Pxy, X_obs)
+    sigma_point_cache = [allocate(M, p0) for _ in 1:num_sigma_points]
+    mean_weights = Vector{Float64}(undef, num_sigma_points)
+    cov_weights = similar(mean_weights)
+    fill_weights!(mean_weights, cov_weights, updater.sp, M)
+    return UnscentedUpdaterCache(
+        updater, Hcsr, Pxy, X_obs, sigma_point_cache, mean_weights, cov_weights
+    )
 end
 
 """
@@ -766,10 +773,10 @@ Perform the update step of the Kalman filter represented by [`KalmanState`](@ref
 with the cached variant of the update rule [`UnscentedUpdater`](@ref).
 """
 function update!(kalman::KalmanState, upd::UnscentedUpdaterCache, control, measurement)
-    mean_weights = kalman.propagator.mean_weights
-    cov_weights = kalman.propagator.cov_weights
+    mean_weights = upd.mean_weights
+    cov_weights = upd.cov_weights
     sigma_points = get_sigma_points!(
-        kalman.propagator.sigma_point_cache,
+        upd.sigma_point_cache,
         upd.updater.sp,
         kalman.M,
         kalman.p_n,
@@ -781,7 +788,11 @@ function update!(kalman::KalmanState, upd::UnscentedUpdaterCache, control, measu
 
     hx = [kalman.h(p, control, kalman.zero_noise_obs, kalman.t) for p in sigma_points]
     # compute new mean and covariance
-    y_expected = mean(kalman.M_obs, hx, Weights(mean_weights, 1.0))
+    inv_retr = something(upd.updater.inverse_retraction_method, kalman.obs_inv_retr)
+    y_expected = mean(
+        kalman.M_obs, hx, Weights(mean_weights, 1.0);
+        retraction = _filter_retraction(kalman.M_obs), inverse_retraction = inv_retr,
+    )
 
     for i in 1:length(mean_weights)
         inverse_retract!(
@@ -789,7 +800,7 @@ function update!(kalman::KalmanState, upd::UnscentedUpdaterCache, control, measu
             upd.X_obs,
             y_expected,
             hx[i],
-            upd.updater.inverse_retraction_method,
+            inv_retr,
         )
         get_coordinates!(
             kalman.M_obs,
@@ -810,17 +821,16 @@ function update!(kalman::KalmanState, upd::UnscentedUpdaterCache, control, measu
     # add measurement noise
     W_n = kalman.jacobian_w_h(kalman.p_n, control, kalman.zero_noise_obs, kalman.t)
     S_n += W_n * kalman.R * W_n'
-    # cross-covariance
-    fill!(kalman.updater.Pxy, 0)
-    if any(isnan, kalman.propagator.Xcsr)
-        fill_Xcsr!(kalman, kalman.propagator, control, sigma_points)
-    end
-    for i in 1:length(sigma_points)
-        kalman.updater.Pxy .+=
-            cov_weights[i] .* view(kalman.propagator.Xcsr, :, i) * view(upd.Hcsr, :, i)'
+    # Pair each observation with the state sigma point that generated it.
+    # The prediction's deviations predate process noise and may use different weights.
+    fill!(upd.Pxy, 0)
+    for i in eachindex(sigma_points)
+        X = inverse_retract(kalman.M, kalman.p_n, sigma_points[i], kalman.state_inv_retr)
+        xi = get_coordinates(kalman.M, kalman.p_n, X, kalman.B_state)
+        upd.Pxy .+= cov_weights[i] .* xi * view(upd.Hcsr, :, i)'
     end
     # Kalman gain
-    K_n = kalman.updater.Pxy / S_n
+    K_n = upd.Pxy / S_n
 
     # final updates
     update_from_kalman_gain!(kalman, y_expected, control, measurement, K_n, S_n, W_n, HPHT)

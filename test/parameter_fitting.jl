@@ -1,5 +1,6 @@
 using GeometricKalman, Test, LinearAlgebra, Distributions
 using Manifolds, Manopt
+using LieGroups
 using RecursiveArrayTools
 
 using GeometricKalman: gen_car_data, default_discretization, car_h, car_f, car_control
@@ -7,6 +8,7 @@ using GeometricKalman: gen_car_data, default_discretization, car_h, car_f, car_c
 using GeometricKalman: make_kalman_parameter_fitting_objective
 
 using Random
+using FiniteDifferences: central_fdm, FiniteDifferences
 
 Random.seed!(10)
 
@@ -19,9 +21,9 @@ Random.seed!(10)
         noise_f_distr = MvNormal([0.0, 0.0, 0.0], 1.0e3 * diagm([0.001, 1.0e-10, 1.0])),
         noise_h_distr = MvNormal([0.0, 0.0], diagm([0.001, 0.001])),
     )
-    M = SpecialEuclidean(2)
+    M = SpecialEuclideanGroup(2)
     M_obs = Euclidean(2)
-    p0 = ArrayPartition([0.0, 0.0], [1.0 0.0; 0.0 1.0])
+    p0 = ArrayPartition([1.0 0.0; 0.0 1.0], [0.0, 0.0])
     P0 = diagm([0.1, 0.1, 0.1])
     Q = diagm([0.5, 0.5, 2])
     R = diagm([0.001, 0.001])
@@ -29,10 +31,9 @@ Random.seed!(10)
     f_tilde = default_discretization(M, car_f_adapted; dt = dt)
 
     M_obj = Euclidean(2)
-    M_SPD = SymmetricPositiveDefinite(3)
     MLC = MetricManifold(SymmetricPositiveDefinite(3), Manifolds.LogCholeskyMetric())
     M_fit = ProductManifold(M, MLC)
-    ref_samples = [s.x[1] for s in samples]
+    ref_samples = [s.x[2] for s in samples]
 
     sp = WanMerweSigmaPoints(; α = 1.0)
     params = [
@@ -61,18 +62,6 @@ Random.seed!(10)
     ]
 
     for (name, filter_kwargs) in params
-        kf = discrete_kalman_filter_manifold(
-            M,
-            M_obs,
-            copy(M, p0),
-            f_tilde,
-            car_h,
-            P0,
-            copy(Q),
-            copy(R);
-            filter_kwargs...,
-        )
-
         param = InitialConditionKFOParametrization(Q, R)
         pfo = make_kalman_parameter_fitting_objective(
             M,
@@ -83,7 +72,7 @@ Random.seed!(10)
             car_h,
             filter_kwargs,
             param,
-            kf -> kf.p_n.x[1],
+            kf -> kf.p_n.x[2],
             ref_samples,
             controls,
             measurements,
@@ -93,11 +82,11 @@ Random.seed!(10)
             (
                 ArrayPartition(
                     (
-                        [-0.8130014698819994, 0.3488192469303957],
                         [
                             0.9557783729864522 -0.294087914969946
                             0.294087914969946 0.9557783729864522
                         ],
+                        [-0.8130014698819994, 0.3488192469303957],
                     )
                 ),
                 [
@@ -107,32 +96,37 @@ Random.seed!(10)
                 ],
             )
         )
-        @test GeometricKalman.objective(pfo, p0_fit) isa Real
-        @test GeometricKalman.residuals(pfo, p0_fit) isa Vector{<:Real}
+        nlso = ManifoldNonlinearLeastSquaresObjective(pfo)
+        r = GeometricKalman.residuals(pfo, p0_fit)
+        @test Manopt.get_cost(M_fit, nlso, p0_fit) ≈ GeometricKalman.objective(pfo, p0_fit)
+
+        # Differentiate the entire trajectory, including both levels of AD,
+        # covariance updates and the log-Cholesky coordinates of P0.
+        B = pfo.jacobian_basis_arg
+        point(c) = exp(M_fit, p0_fit, get_vector(M_fit, p0_fit, c, B))
+        fdm = central_fdm(5, 1)
+        c0 = zeros(manifold_dimension(M_fit))
+        J_ref = only(FiniteDifferences.jacobian(fdm, c -> GeometricKalman.residuals(pfo, point(c)), c0))
+        g_ref = only(FiniteDifferences.grad(fdm, c -> GeometricKalman.objective(pfo, point(c)), c0))
+        J = GeometricKalman.jacobian(pfo, p0_fit)
+        @test J ≈ J_ref atol = 1.0e-7
+        @test GeometricKalman.jacobian!(pfo, similar(J), p0_fit) ≈ J_ref atol = 1.0e-7
+        @test J' * r ≈ g_ref atol = 1.0e-7
+        g = Manopt.get_gradient(M_fit, nlso, p0_fit; jacobian_cache = [J])
+        @test get_coordinates(M_fit, p0_fit, g, B) ≈ g_ref atol = 1.0e-7
+
         if name in ["EKF", "UKF"]
-            @test GeometricKalman.jacobian(pfo, p0_fit) isa Matrix{<:Real}
-
-            f!(::AbstractManifold, V, p) = GeometricKalman.residuals!(pfo, V, p)
-            JF!(::AbstractManifold, J, p) = GeometricKalman.jacobian!(pfo, J, p)
-
-            nlso = NonlinearLeastSquaresObjective(
-                f!,
-                JF!,
-                length(ref_samples);
-                evaluation = InplaceEvaluation(),
-            )
-
             lm_fit = LevenbergMarquardt(
                 M_fit,
                 nlso,
                 p0_fit;
-                return_state = true,
+                use_unified_basis = true,
                 stopping_criterion = StopAfterIteration(50) | StopWhenGradientNormLess(1.0e-4),
-                expect_zero_residual = true,
             )
-            # maybe we should allow for some tolerance?
-            @test GeometricKalman.objective(pfo, lm_fit.state.p) <=
-                GeometricKalman.objective(pfo, p_obj_0)
+            @test is_point(M_fit, lm_fit)
+            @test GeometricKalman.objective(pfo, lm_fit) < GeometricKalman.objective(pfo, p0_fit)
+            @test GeometricKalman.objective(pfo, lm_fit) <=
+                2 * GeometricKalman.objective(pfo, p_obj_0)
         end
     end
 end

@@ -1,5 +1,5 @@
 using GeometricKalman, Test, LinearAlgebra, Distributions
-using Manifolds
+using Manifolds, LieGroups
 using RecursiveArrayTools
 
 using GeometricKalman: default_discretization, car_f, car_h, gen_car_data
@@ -13,9 +13,9 @@ using GeometricKalman: default_discretization, car_f, car_h, gen_car_data
         noise_f_distr = MvNormal([0.0, 0.0, 0.0], 1.0e3 * diagm([0.001, 1.0e-10, 1.0])),
         noise_h_distr = MvNormal([0.0, 0.0], diagm([0.001, 0.001])),
     )
-    M = SpecialEuclidean(2)
+    M = SpecialEuclideanGroup(2)
     M_obs = Euclidean(2)
-    p0 = ArrayPartition([0.0, 0.0], [1.0 0.0; 0.0 1.0])
+    p0 = ArrayPartition([1.0 0.0; 0.0 1.0], [0.0, 0.0])
     P0 = diagm([0.1, 0.1, 0.1])
     Q = diagm([0.5, 0.5, 2])
     R = diagm([0.001, 0.001])
@@ -66,5 +66,36 @@ using GeometricKalman: default_discretization, car_f, car_h, gen_car_data
             predict!(kf, controls[i])
             GeometricKalman.update!(kf, controls[i], measurements[i])
         end
+    end
+end
+
+@testset "Unscented filter agrees with the linear Kalman filter" begin
+    M = Euclidean(2)
+    A = [1.0 0.3; 0.0 0.9]
+    H = [0.2 1.0]
+    f(p, q, w, t) = A * p + w
+    h(p, q, w, t) = H * p + w
+    x = [0.4, -0.3]
+    P = [1.3 0.5; 0.5 0.8]
+    Q = [0.2 0.03; 0.03 0.1]
+    R = [0.1;;]
+    kf = discrete_kalman_filter_manifold(
+        M, Euclidean(1), x, f, h, P, Q, R;
+        propagator = UnscentedPropagator(M; sigma_points = WanMerweSigmaPoints(; α = 0.6)),
+        updater = UnscentedUpdater(; sigma_points = WanMerweSigmaPoints(; α = 1.0)),
+    )
+    for y in ([0.2], [-0.5], [0.6])
+        # Include a correction before the first prediction.
+        K = P * H' / (H * P * H' + R)
+        x = x + K * (y - H * x)
+        P = (I - K * H) * P
+        GeometricKalman.update!(kf, nothing, y)
+        @test kf.p_n ≈ x
+        @test kf.P_n ≈ P
+        x = A * x
+        P = A * P * A' + Q
+        predict!(kf, nothing)
+        @test kf.p_n ≈ x
+        @test kf.P_n ≈ P
     end
 end
