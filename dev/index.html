@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><title>Home · GeometricKalman.jl</title><meta name="title" content="Home · GeometricKalman.jl"/><meta property="og:title" content="Home · GeometricKalman.jl"/><meta property="twitter:title" content="Home · GeometricKalman.jl"/><meta name="description" content="Documentation for GeometricKalman.jl."/><meta property="og:description" content="Documentation for GeometricKalman.jl."/><meta property="twitter:description" content="Documentation for GeometricKalman.jl."/><script data-outdated-warner src="assets/warner.js"></script><link href="https://cdnjs.cloudflare.com/ajax/libs/lato-font/3.0.0/css/lato-font.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/juliamono/0.050/juliamono.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/fontawesome.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/solid.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/brands.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.8/katex.min.css" rel="stylesheet" type="text/css"/><script>documenterBaseURL="."</script><script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" data-main="assets/documenter.js"></script><script src="search_index.js"></script><script src="siteinfo.js"></script><script src="../versions.js"></script><link class="docs-theme-link" rel="stylesheet" type="text/css" href="assets/themes/catppuccin-mocha.css" data-theme-name="catppuccin-mocha"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="assets/themes/catppuccin-macchiato.css" data-theme-name="catppuccin-macchiato"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="assets/themes/catppuccin-frappe.css" data-theme-name="catppuccin-frappe"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="assets/themes/catppuccin-latte.css" data-theme-name="catppuccin-latte"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="assets/themes/documenter-dark.css" data-theme-name="documenter-dark" data-theme-primary-dark/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="assets/themes/documenter-light.css" data-theme-name="documenter-light" data-theme-primary/><script src="assets/themeswap.js"></script><link href="assets/favicon.ico" rel="icon" type="image/x-icon"/><link href="assets/citations.css" rel="stylesheet" type="text/css"/><link href="assets/link-icons.css" rel="stylesheet" type="text/css"/></head><body><div id="documenter"><nav class="docs-sidebar"><div class="docs-package-name"><span class="docs-autofit"><a href>GeometricKalman.jl</a></span></div><button class="docs-search-query input is-rounded is-small is-clickable my-2 mx-auto py-1 px-2" id="documenter-search-query">Search docs (Ctrl + /)</button><ul class="docs-menu"><li class="is-active"><a class="tocitem" href>Home</a><ul class="internal"><li><a class="tocitem" href="#Getting-started"><span>Getting started</span></a></li></ul></li><li><span class="tocitem">How to...</span></li><li><a class="tocitem" href="interface/">Interface</a></li><li><span class="tocitem">Miscellanea</span><ul><li><a class="tocitem" href="misc/NEWS/">Changelog</a></li><li><a class="tocitem" href="misc/references/">References</a></li></ul></li></ul><div class="docs-version-selector field has-addons"><div class="control"><span class="docs-label button is-static is-size-7">Version</span></div><div class="docs-selector control is-expanded"><div class="select is-fullwidth is-size-7"><select id="documenter-version-selector"></select></div></div></div></nav><div class="docs-main"><header class="docs-navbar"><a class="docs-sidebar-button docs-navbar-link fa-solid fa-bars is-hidden-desktop" id="documenter-sidebar-button" href="#"></a><nav class="breadcrumb"><ul class="is-hidden-mobile"><li class="is-active"><a href>Home</a></li></ul><ul class="is-hidden-tablet"><li class="is-active"><a href>Home</a></li></ul></nav><div class="docs-right"><a class="docs-navbar-link" href="https://github.com/JuliaManifolds/GeometricKalman.jl" title="View the repository on GitHub"><span class="docs-icon fa-brands"></span><span class="docs-label is-hidden-touch">GitHub</span></a><a class="docs-navbar-link" href="https://github.com/JuliaManifolds/GeometricKalman.jl/blob/main/docs/src/index.md" title="Edit source on GitHub"><span class="docs-icon fa-solid"></span></a><a class="docs-settings-button docs-navbar-link fa-solid fa-gear" id="documenter-settings-button" href="#" title="Settings"></a><a class="docs-article-toggle-button fa-solid fa-chevron-up" id="documenter-article-toggle-button" href="javascript:;" title="Collapse all docstrings"></a></div></header><article class="content" id="documenter-page"><h1 id="GeometricKalman"><a class="docs-heading-anchor" href="#GeometricKalman">GeometricKalman</a><a id="GeometricKalman-1"></a><a class="docs-heading-anchor-permalink" href="#GeometricKalman" title="Permalink"></a></h1><p>Kalman filters on manifolds with an affine connection, unifying the Lie group and Riemannian approaches.</p><p><a href="https://juliamanifolds.github.io/GeometricKalman.jl/dev/"><img src="https://img.shields.io/badge/docs-dev-blue.svg" alt/></a></p><p>arXiv preprint: <a href="https://arxiv.org/abs/2506.01086">https://arxiv.org/abs/2506.01086</a>.</p><h2 id="Getting-started"><a class="docs-heading-anchor" href="#Getting-started">Getting started</a><a id="Getting-started-1"></a><a class="docs-heading-anchor-permalink" href="#Getting-started" title="Permalink"></a></h2><p>Basic setting (example: a car driving on a sphere)</p><pre><code class="language-julia hljs">using Manifolds
+using RecursiveArrayTools
+using LinearAlgebra
+
+using Distributions
+
+using GeometricKalman
+using GeometricKalman: gen_car_sphere_data, car_sphere_f, car_sphere_h
+
+M = TangentBundle(Manifolds.Sphere(2)) # state manifold
+M_obs = Manifolds.Sphere(2) # observation manifold
+retraction = Manifolds.FiberBundleProductRetraction()
+inverse_retraction = Manifolds.FiberBundleInverseProductRetraction()</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">Manifolds.FiberBundleInverseProductRetraction()</code></pre><p>Generating data using the <code>gen_car_sphere_data</code> function.</p><pre><code class="language-julia hljs">dt = 0.01
+vt = 5
+
+times, samples, controls, measurements = gen_car_sphere_data(;
+    vt = vt,
+    N = 200,
+    noise_f_distr = MvNormal(
+        [0.0, 0.0, 0.0, 0.0],
+        1e4 * diagm([1e-3, 1e-3, 1e-2, 1e-2]),
+    ),
+    noise_h_distr = MvNormal([0.0, 0.0], diagm([0.01, 0.01])),
+    retraction = retraction,
+)</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">([0.0, 0.01, 0.02, 0.03, 0.04, 0.05, 0.06, 0.07, 0.08, 0.09  …  1.91, 1.92, 1.93, 1.94, 1.95, 1.96, 1.97, 1.98, 1.99, 2.0], RecursiveArrayTools.ArrayPartition{Float64, Tuple{Vector{Float64}, Vector{Float64}}}[RecursiveArrayTools.ArrayPartition{Float64, Tuple{Vector{Float64}, Vector{Float64}}}(([1.0, 0.0, 0.0], [0.0, 1.0, 0.0])), RecursiveArrayTools.ArrayPartition{Float64, Tuple{Vector{Float64}, Vector{Float64}}}(([0.9981974497181397, 0.05861455627509118, -0.012891282669935543], [-0.058573730050185756, 0.9979738804299262, 0.00214472210909708])), RecursiveArrayTools.ArrayPartition{Float64, Tuple{Vector{Float64}, Vector{Float64}}}(([0.9942123288633348, 0.10713788174104043, -0.007957350827210356], [-0.10710975530961783, 0.9942745290821743, 0.00435165488232123])), RecursiveArrayTools.ArrayPartition{Float64, Tuple{Vector{Float64}, Vector{Float64}}}(([0.9860361388658084, 0.16618849200543634, 0.010682601535554373], [-0.16692674078032943, 0.9898083112600988, 0.009459149944891226])), RecursiveArrayTools.ArrayPartition{Float64, Tuple{Vector{Float64}, Vector{Float64}}}(([0.9768687262250207, 0.21355008861568292, 0.01112885329850786], [-0.21535260908441523, 0.9844649279981341, 0.012459173355502331])), RecursiveArrayTools.ArrayPartition{Float64, Tuple{Vector{Float64}, Vector{Float64}}}(([0.9628596937661658, 0.26987901398753245, 0.008156465511674862], [-0.2731708204065776, 0.974290211323244, 0.01038328584687189])), RecursiveArrayTools.ArrayPartition{Float64, Tuple{Vector{Float64}, Vector{Float64}}}(([0.9529977643376695, 0.30292754272605604, -0.005492269599868843], [-0.307191481911822, 0.9666310222909218, 0.012083314304894352])), RecursiveArrayTools.ArrayPartition{Float64, Tuple{Vector{Float64}, Vector{Float64}}}(([0.9362414306777989, 0.35125635084371887, 0.008423744674601913], [-0.3590202084795983, 0.9565266040782067, 0.01704101931864676])), RecursiveArrayTools.ArrayPartition{Float64, Tuple{Vector{Float64}, Vector{Float64}}}(([0.9135569789286017, 0.40666105253947965, 0.0063588205140028605], [-0.41409675352227265, 0.9299422249818743, 0.020396096985136187])), RecursiveArrayTools.ArrayPartition{Float64, Tuple{Vector{Float64}, Vector{Float64}}}(([0.898100388424205, 0.4397904795969305, 0.00016238286288790434], [-0.4480307403436383, 0.9149197559083359, 0.022069354538263544]))  …  RecursiveArrayTools.ArrayPartition{Float64, Tuple{Vector{Float64}, Vector{Float64}}}(([-0.9989576960475754, -0.0126483430202399, 0.04385819109541056], [-0.08789451984895424, -2.0613077005766183, -2.5964370865854165])), RecursiveArrayTools.ArrayPartition{Float64, Tuple{Vector{Float64}, Vector{Float64}}}(([-0.9888175220775817, -0.11773416846014276, -0.09153454871986562], [0.48326826358262454, -2.0193284057477787, -2.6232737207315555])), RecursiveArrayTools.ArrayPartition{Float64, Tuple{Vector{Float64}, Vector{Float64}}}(([-0.9488642573312042, -0.21109166432487678, -0.23472735335247008], [1.064029096526177, -1.9262536389745006, -2.5689510970016642])), RecursiveArrayTools.ArrayPartition{Float64, Tuple{Vector{Float64}, Vector{Float64}}}(([-0.8826349212566388, -0.30901523384427765, -0.3542106449987816], [1.5988919721635568, -1.7712141895867064, -2.4389603620410267])), RecursiveArrayTools.ArrayPartition{Float64, Tuple{Vector{Float64}, Vector{Float64}}}(([-0.804679955078721, -0.38809789372527304, -0.44929967146717736], [2.0395859141280566, -1.5950717880273735, -2.2750292630926183])), RecursiveArrayTools.ArrayPartition{Float64, Tuple{Vector{Float64}, Vector{Float64}}}(([-0.7045164313764616, -0.453256085414381, -0.5460911269700381], [2.4628509918238453, -1.3717088462410905, -2.0388238424120884])), RecursiveArrayTools.ArrayPartition{Float64, Tuple{Vector{Float64}, Vector{Float64}}}(([-0.579657891233468, -0.5113571539687959, -0.6344372232267758], [2.855308091555207, -1.091102806465895, -1.7293415348342678])), RecursiveArrayTools.ArrayPartition{Float64, Tuple{Vector{Float64}, Vector{Float64}}}(([-0.41557728451887854, -0.5584397792924205, -0.7179418733405563], [3.2180799281901997, -0.7276792979251029, -1.2967565842916287])), RecursiveArrayTools.ArrayPartition{Float64, Tuple{Vector{Float64}, Vector{Float64}}}(([-0.2509202198313356, -0.5776044152011688, -0.776796101187377], [3.4565328047770336, -0.368143515723935, -0.8427857067232267])), RecursiveArrayTools.ArrayPartition{Float64, Tuple{Vector{Float64}, Vector{Float64}}}(([-0.06989423882408771, -0.5880761316601831, -0.8057799071401545], [3.5991041042501695, 0.020158828928833805, -0.3269026264074697]))], Any[0.0, 0.004999979166692708, 0.009999833334166664, 0.01499943750632809, 0.01999866669333308, 0.024997395914712332, 0.02999550020249566, 0.034992854604336196, 0.03998933418663416, 0.044984814037660234  …  0.8163137404456835, 0.8191915683009983, 0.8220489164097717, 0.8248857133384501, 0.8277018881672576, 0.8304973704919705, 0.8332720904256761, 0.8360259786005205, 0.838758966169443, 0.8414709848078965], [[0.9977812499036257, 0.028994499028791865, -0.05993243167791399], [0.946892513786505, 0.27350473008889664, -0.169084978499196], [0.9911800142095112, 0.10602974478905727, 0.07949762670420221], [0.9782128960655717, 0.20735266957847925, -0.010217650888796798], [0.9742684660959368, 0.16514550595652316, 0.15338812807200844], [0.9894695791003493, 0.14131780544684214, -0.03129264927529183], [0.9709897932757799, 0.23897789107314185, -0.008269760122998217], [0.842733852301092, 0.5302639708219569, -0.09284274572572962], [0.9068494652531333, 0.3633884908999152, -0.21347798961857617], [0.8900095101576119, 0.39755620842640427, -0.2232311200765466]  …  [-0.994428801515572, 0.10076011018641125, -0.030963832313278157], [-0.9941145781143043, 0.01208715624444591, -0.10765735569175228], [-0.9484772088979293, -0.15130628194772516, -0.2783835362307705], [-0.9101104757540861, -0.3187905048346369, -0.2647102868230621], [-0.8398386844759985, -0.28587448976927954, -0.4614615478637172], [-0.6317908078789913, -0.5977055182400391, -0.4935468453399507], [-0.5515371131991982, -0.5292013292007487, -0.6447889313070249], [-0.4220006078618824, -0.5915051845353233, -0.6870495641742556], [-0.147456957138132, -0.5836472202774269, -0.7985063356379806], [-0.046924519159592865, -0.5892820356227253, -0.8065635573183169]])</code></pre><p>Setting initial conditions for filters</p><pre><code class="language-julia hljs">p0 = ArrayPartition([1.0, 0.0, 0.0], [0.0, 1.0, 0.0])
+P0 = diagm([0.1, 0.1, 0.1, 0.1])
+Q = diagm([0.1, 0.1, 0.01, 0.01])
+R = diagm([0.01, 0.01])</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">2×2 Matrix{Float64}:
+ 0.01  0.0
+ 0.0   0.01</code></pre><p>Adapting system dynamics to the interface expected by Kalman filters.</p><pre><code class="language-julia hljs">car_f_adapted(p, q, noise, t::Real) = car_sphere_f(p, q, noise, t::Real; vt = vt)
+f_tilde = GeometricKalman.default_discretization(
+    M,
+    car_f_adapted;
+    dt = dt,
+    retraction = retraction,
+)</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">(::GeometricKalman.var&quot;#tilde_f#27&quot;{Float64, Manifolds.FiberBundleProductRetraction, FiberBundle{ℝ, TangentSpaceType, Sphere{ManifoldsBase.TypeParameter{Tuple{2}}, ℝ}, Manifolds.FiberBundleProductVectorTransport{ParallelTransport, ParallelTransport}}, typeof(Main.car_f_adapted)}) (generic function with 1 method)</code></pre><p>Filter-specific settings</p><pre><code class="language-julia hljs">sp = WanMerweSigmaPoints(; α = 1.0)
+filter_params = [
+    ( # extended Kalman filter
+        &quot;EKF&quot;,
+        (;
+            propagator = EKFPropagator(M, f_tilde; B_M = DefaultOrthonormalBasis()),
+            updater = EKFUpdater(
+                M,
+                M_obs,
+                car_sphere_h;
+                B_M = DefaultOrthonormalBasis(),
+                B_M_obs = DefaultOrthonormalBasis(),
+            ),
+        ),
+    ),
+    ( # unscented Kalman filter
+        &quot;UKF&quot;,
+        (;
+            propagator = UnscentedPropagator(
+                M;
+                sigma_points = sp,
+                inverse_retraction_method = inverse_retraction,
+            ),
+            updater = UnscentedUpdater(; sigma_points = sp),
+        ),
+    ),
+    ( # adaptive extended Kalman filter
+        &quot;EKF adaptive M α=0.99&quot;,
+        (;
+            propagator = EKFPropagator(M, f_tilde; B_M = DefaultOrthonormalBasis()),
+            updater = EKFUpdater(
+                M,
+                M_obs,
+                car_sphere_h;
+                B_M = DefaultOrthonormalBasis(),
+                B_M_obs = DefaultOrthonormalBasis(),
+            ),
+            measurement_covariance_adapter = CovarianceMatchingMeasurementCovarianceAdapter(
+                0.99,
+            ),
+        ),
+    ),
+]</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">3-element Vector{Tuple{String, NamedTuple}}:
+ (&quot;EKF&quot;, (propagator = EKFPropagator{GeometricKalman.var&quot;#jacobian_p#3&quot;{DefaultOrthonormalBasis{ℝ, TangentSpaceType}, DefaultOrthonormalBasis{ℝ, TangentSpaceType}, Manifolds.FiberBundleProductRetraction, Manifolds.FiberBundleInverseProductRetraction, FiberBundle{ℝ, TangentSpaceType, Sphere{ManifoldsBase.TypeParameter{Tuple{2}}, ℝ}, Manifolds.FiberBundleProductVectorTransport{ParallelTransport, ParallelTransport}}, FiberBundle{ℝ, TangentSpaceType, Sphere{ManifoldsBase.TypeParameter{Tuple{2}}, ℝ}, Manifolds.FiberBundleProductVectorTransport{ParallelTransport, ParallelTransport}}, GeometricKalman.var&quot;#tilde_f#27&quot;{Float64, Manifolds.FiberBundleProductRetraction, FiberBundle{ℝ, TangentSpaceType, Sphere{ManifoldsBase.TypeParameter{Tuple{2}}, ℝ}, Manifolds.FiberBundleProductVectorTransport{ParallelTransport, ParallelTransport}}, typeof(Main.car_f_adapted)}}}(GeometricKalman.var&quot;#jacobian_p#3&quot;{DefaultOrthonormalBasis{ℝ, TangentSpaceType}, DefaultOrthonormalBasis{ℝ, TangentSpaceType}, Manifolds.FiberBundleProductRetraction, Manifolds.FiberBundleInverseProductRetraction, FiberBundle{ℝ, TangentSpaceType, Sphere{ManifoldsBase.TypeParameter{Tuple{2}}, ℝ}, Manifolds.FiberBundleProductVectorTransport{ParallelTransport, ParallelTransport}}, FiberBundle{ℝ, TangentSpaceType, Sphere{ManifoldsBase.TypeParameter{Tuple{2}}, ℝ}, Manifolds.FiberBundleProductVectorTransport{ParallelTransport, ParallelTransport}}, GeometricKalman.var&quot;#tilde_f#27&quot;{Float64, Manifolds.FiberBundleProductRetraction, FiberBundle{ℝ, TangentSpaceType, Sphere{ManifoldsBase.TypeParameter{Tuple{2}}, ℝ}, Manifolds.FiberBundleProductVectorTransport{ParallelTransport, ParallelTransport}}, typeof(Main.car_f_adapted)}}(DefaultOrthonormalBasis(ℝ), DefaultOrthonormalBasis(ℝ), Manifolds.FiberBundleProductRetraction(), Manifolds.FiberBundleInverseProductRetraction(), TangentBundle(Sphere(2, ℝ)), TangentBundle(Sphere(2, ℝ)), GeometricKalman.var&quot;#tilde_f#27&quot;{Float64, Manifolds.FiberBundleProductRetraction, FiberBundle{ℝ, TangentSpaceType, Sphere{ManifoldsBase.TypeParameter{Tuple{2}}, ℝ}, Manifolds.FiberBundleProductVectorTransport{ParallelTransport, ParallelTransport}}, typeof(Main.car_f_adapted)}(0.01, Manifolds.FiberBundleProductRetraction(), TangentBundle(Sphere(2, ℝ)), Main.car_f_adapted))), updater = EKFUpdater{GeometricKalman.var&quot;#jacobian_p#3&quot;{DefaultOrthonormalBasis{ℝ, TangentSpaceType}, DefaultOrthonormalBasis{ℝ, TangentSpaceType}, Manifolds.FiberBundleProductRetraction, LogarithmicInverseRetraction, FiberBundle{ℝ, TangentSpaceType, Sphere{ManifoldsBase.TypeParameter{Tuple{2}}, ℝ}, Manifolds.FiberBundleProductVectorTransport{ParallelTransport, ParallelTransport}}, Sphere{ManifoldsBase.TypeParameter{Tuple{2}}, ℝ}, typeof(GeometricKalman.car_sphere_h)}}(GeometricKalman.var&quot;#jacobian_p#3&quot;{DefaultOrthonormalBasis{ℝ, TangentSpaceType}, DefaultOrthonormalBasis{ℝ, TangentSpaceType}, Manifolds.FiberBundleProductRetraction, LogarithmicInverseRetraction, FiberBundle{ℝ, TangentSpaceType, Sphere{ManifoldsBase.TypeParameter{Tuple{2}}, ℝ}, Manifolds.FiberBundleProductVectorTransport{ParallelTransport, ParallelTransport}}, Sphere{ManifoldsBase.TypeParameter{Tuple{2}}, ℝ}, typeof(GeometricKalman.car_sphere_h)}(DefaultOrthonormalBasis(ℝ), DefaultOrthonormalBasis(ℝ), Manifolds.FiberBundleProductRetraction(), LogarithmicInverseRetraction(), TangentBundle(Sphere(2, ℝ)), Sphere(2, ℝ), GeometricKalman.car_sphere_h))))
+ (&quot;UKF&quot;, (propagator = UnscentedPropagator{WanMerweSigmaPoints{Float64}, Manifolds.FiberBundleInverseProductRetraction, GradientDescentEstimation}(WanMerweSigmaPoints{Float64}(1.0, 2.0, 0.0), Manifolds.FiberBundleInverseProductRetraction(), GradientDescentEstimation()), updater = UnscentedUpdater{WanMerweSigmaPoints{Float64}, LogarithmicInverseRetraction}(WanMerweSigmaPoints{Float64}(1.0, 2.0, 0.0), LogarithmicInverseRetraction())))
+ (&quot;EKF adaptive M α=0.99&quot;, (propagator = EKFPropagator{GeometricKalman.var&quot;#jacobian_p#3&quot;{DefaultOrthonormalBasis{ℝ, TangentSpaceType}, DefaultOrthonormalBasis{ℝ, TangentSpaceType}, Manifolds.FiberBundleProductRetraction, Manifolds.FiberBundleInverseProductRetraction, FiberBundle{ℝ, TangentSpaceType, Sphere{ManifoldsBase.TypeParameter{Tuple{2}}, ℝ}, Manifolds.FiberBundleProductVectorTransport{ParallelTransport, ParallelTransport}}, FiberBundle{ℝ, TangentSpaceType, Sphere{ManifoldsBase.TypeParameter{Tuple{2}}, ℝ}, Manifolds.FiberBundleProductVectorTransport{ParallelTransport, ParallelTransport}}, GeometricKalman.var&quot;#tilde_f#27&quot;{Float64, Manifolds.FiberBundleProductRetraction, FiberBundle{ℝ, TangentSpaceType, Sphere{ManifoldsBase.TypeParameter{Tuple{2}}, ℝ}, Manifolds.FiberBundleProductVectorTransport{ParallelTransport, ParallelTransport}}, typeof(Main.car_f_adapted)}}}(GeometricKalman.var&quot;#jacobian_p#3&quot;{DefaultOrthonormalBasis{ℝ, TangentSpaceType}, DefaultOrthonormalBasis{ℝ, TangentSpaceType}, Manifolds.FiberBundleProductRetraction, Manifolds.FiberBundleInverseProductRetraction, FiberBundle{ℝ, TangentSpaceType, Sphere{ManifoldsBase.TypeParameter{Tuple{2}}, ℝ}, Manifolds.FiberBundleProductVectorTransport{ParallelTransport, ParallelTransport}}, FiberBundle{ℝ, TangentSpaceType, Sphere{ManifoldsBase.TypeParameter{Tuple{2}}, ℝ}, Manifolds.FiberBundleProductVectorTransport{ParallelTransport, ParallelTransport}}, GeometricKalman.var&quot;#tilde_f#27&quot;{Float64, Manifolds.FiberBundleProductRetraction, FiberBundle{ℝ, TangentSpaceType, Sphere{ManifoldsBase.TypeParameter{Tuple{2}}, ℝ}, Manifolds.FiberBundleProductVectorTransport{ParallelTransport, ParallelTransport}}, typeof(Main.car_f_adapted)}}(DefaultOrthonormalBasis(ℝ), DefaultOrthonormalBasis(ℝ), Manifolds.FiberBundleProductRetraction(), Manifolds.FiberBundleInverseProductRetraction(), TangentBundle(Sphere(2, ℝ)), TangentBundle(Sphere(2, ℝ)), GeometricKalman.var&quot;#tilde_f#27&quot;{Float64, Manifolds.FiberBundleProductRetraction, FiberBundle{ℝ, TangentSpaceType, Sphere{ManifoldsBase.TypeParameter{Tuple{2}}, ℝ}, Manifolds.FiberBundleProductVectorTransport{ParallelTransport, ParallelTransport}}, typeof(Main.car_f_adapted)}(0.01, Manifolds.FiberBundleProductRetraction(), TangentBundle(Sphere(2, ℝ)), Main.car_f_adapted))), updater = EKFUpdater{GeometricKalman.var&quot;#jacobian_p#3&quot;{DefaultOrthonormalBasis{ℝ, TangentSpaceType}, DefaultOrthonormalBasis{ℝ, TangentSpaceType}, Manifolds.FiberBundleProductRetraction, LogarithmicInverseRetraction, FiberBundle{ℝ, TangentSpaceType, Sphere{ManifoldsBase.TypeParameter{Tuple{2}}, ℝ}, Manifolds.FiberBundleProductVectorTransport{ParallelTransport, ParallelTransport}}, Sphere{ManifoldsBase.TypeParameter{Tuple{2}}, ℝ}, typeof(GeometricKalman.car_sphere_h)}}(GeometricKalman.var&quot;#jacobian_p#3&quot;{DefaultOrthonormalBasis{ℝ, TangentSpaceType}, DefaultOrthonormalBasis{ℝ, TangentSpaceType}, Manifolds.FiberBundleProductRetraction, LogarithmicInverseRetraction, FiberBundle{ℝ, TangentSpaceType, Sphere{ManifoldsBase.TypeParameter{Tuple{2}}, ℝ}, Manifolds.FiberBundleProductVectorTransport{ParallelTransport, ParallelTransport}}, Sphere{ManifoldsBase.TypeParameter{Tuple{2}}, ℝ}, typeof(GeometricKalman.car_sphere_h)}(DefaultOrthonormalBasis(ℝ), DefaultOrthonormalBasis(ℝ), Manifolds.FiberBundleProductRetraction(), LogarithmicInverseRetraction(), TangentBundle(Sphere(2, ℝ)), Sphere(2, ℝ), GeometricKalman.car_sphere_h)), measurement_covariance_adapter = CovarianceMatchingMeasurementCovarianceAdapter{Float64}(0.99)))</code></pre><p>Running the filters. Results will be saved in <code>reconstructions</code>.</p><pre><code class="language-julia hljs">reconstructions = NamedTuple[]
+
+for (name, filter_kwargs) in filter_params
+    kf = discrete_kalman_filter_manifold(
+        M,
+        M_obs,
+        p0,
+        f_tilde,
+        car_sphere_h,
+        P0,
+        copy(Q),
+        copy(R);
+        filter_kwargs...,
+    )
+
+    samples_kalman = []
+    for i in eachindex(samples)
+        GeometricKalman.update!(kf, controls[i], measurements[i])
+        push!(samples_kalman, kf.p_n)
+        predict!(kf, controls[i])
+    end
+    push!(reconstructions, (; data = samples_kalman, label = name))
+end</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">┌ Warning: SpecialOrthogonal will move to LieGroups.jl and be renamed to SpecialOrthogonalGroup.
+│   caller = ip:0x0
+└ @ Core :-1</code></pre><p>Plotting the estimated trajectory and measurements.</p><pre><code class="language-julia hljs">using Plots
+
+function trajectory_plot3d(
+    p0,
+    samples::Vector,
+    reconstructions::Vector{&lt;:NamedTuple},
+    measurements::Vector,
+)
+    fig = plot(
+        [s.x[1][1] for s in samples],
+        [s.x[1][2] for s in samples],
+        [s.x[1][3] for s in samples];
+        label = &quot;original&quot;,
+        linewidth = 5.0,
+    )
+    scatter3d!(map(v -&gt; [v], p0.x[1])..., markersize = 15, label = &quot;Starting point&quot;)
+
+    for rec in reconstructions
+        plot!(
+            [s.x[1][1] for s in rec.data],
+            [s.x[1][2] for s in rec.data],
+            [s.x[1][3] for s in rec.data];
+            label = rec.label,
+        )
+    end
+
+    scatter!(
+        [s[1] for s in measurements],
+        [s[2] for s in measurements],
+        [s[3] for s in measurements];
+        label = &quot;measurements&quot;,
+    )
+    return fig
+end
+
+
+trajectory_plot3d(p0, samples, reconstructions, measurements)</code></pre><img src="index-eb2a8693.svg" alt="Example block output"/></article><nav class="docs-footer"><a class="docs-footer-nextpage" href="interface/">Interface »</a><div class="flexbox-break"></div><p class="footer-message">Powered by <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and the <a href="https://julialang.org/">Julia Programming Language</a>.</p></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">documenter-light</option><option value="documenter-dark">documenter-dark</option><option value="catppuccin-latte">catppuccin-latte</option><option value="catppuccin-frappe">catppuccin-frappe</option><option value="catppuccin-macchiato">catppuccin-macchiato</option><option value="catppuccin-mocha">catppuccin-mocha</option></select></div></p><hr/><p>This document was generated with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> version 1.17.0 on <span class="colophon-date" title="Monday 8 June 2026 07:21">Monday 8 June 2026</span>. Using Julia version 1.11.9.</p></section><footer class="modal-card-foot"></footer></div></div></div></body></html>
